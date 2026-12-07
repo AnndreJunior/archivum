@@ -81,6 +81,7 @@
       <tbody class="divide-y divide-gray-100">
         @each(emprestimo in emprestimos)
           @let(vencido = emprestimo.status === 'ativo' && emprestimo.dataPrevistaDevolucao.toISODate() < hojeIso)
+          @let(limiteRenovacoesAtingido = emprestimo.renovacoes >= 3)
           @let(rotuloStatus = emprestimo.status === 'devolvido' ? 'Devolvido' : (vencido ? 'Vencido' : 'Ativo'))
           @let(classeStatus = emprestimo.status === 'devolvido' ? 'bg-gray-100 text-gray-600' : (vencido ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'))
 
@@ -128,7 +129,9 @@
                       {{ csrfField() }}
                       <button
                         type="submit"
-                        class="inline-flex cursor-pointer items-center gap-1 font-medium text-brand hover:underline"
+                        {{ limiteRenovacoesAtingido ? 'disabled' : '' }}
+                        title="{{ limiteRenovacoesAtingido ? 'Limite de 3 renovações atingido' : '' }}"
+                        class="inline-flex items-center gap-1 font-medium {{ limiteRenovacoesAtingido ? 'cursor-not-allowed text-gray-400' : 'cursor-pointer text-brand hover:underline' }}"
                       >
                         @svg('lucide:refresh-cw', { class: 'h-4 w-4' })
                         Renovar
