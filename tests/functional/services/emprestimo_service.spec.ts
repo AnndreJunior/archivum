@@ -12,6 +12,7 @@ import EmprestimoNaoAtivoException from '#exceptions/emprestimo_nao_ativo_except
 import EmprestimoVencidoException from '#exceptions/emprestimo_vencido_exception'
 import ExemplarIndisponivelException from '#exceptions/exemplar_indisponivel_exception'
 import LimiteEmprestimosAtivosException from '#exceptions/limite_emprestimos_ativos_exception'
+import LimiteRenovacoesException from '#exceptions/limite_renovacoes_exception'
 import { useDatabase } from '#tests/helpers/database'
 
 /**
@@ -447,6 +448,48 @@ test.group('EmprestimoService', (group) => {
     const inalterado = await Emprestimo.findOrFail(emprestimo.id)
     assert.equal(inalterado.renovacoes, 0)
     assert.equal(inalterado.dataPrevistaDevolucao.toISODate(), dataPrevistaVencida.toISODate())
+  })
+
+  test('permite a terceira renovação, atingindo o limite', async ({ assert }) => {
+    const service = criarService()
+    const bibliotecario = await criarBibliotecario()
+    const aluno = await criarAluno()
+    const exemplar = await criarExemplar()
+
+    const emprestimo = await criarEmprestimo({
+      exemplar,
+      aluno,
+      bibliotecario,
+      dataPrevistaDevolucao: HOJE.plus({ days: 5 }),
+      renovacoes: 2,
+    })
+
+    const renovado = await service.renovar(emprestimo.id)
+
+    assert.equal(renovado.renovacoes, 3)
+    assert.equal(renovado.status, 'ativo')
+  })
+
+  test('não renova empréstimo que já atingiu o limite de 3 renovações', async ({ assert }) => {
+    const service = criarService()
+    const bibliotecario = await criarBibliotecario()
+    const aluno = await criarAluno()
+    const exemplar = await criarExemplar()
+    const dataPrevistaAtual = HOJE.plus({ days: 5 })
+
+    const emprestimo = await criarEmprestimo({
+      exemplar,
+      aluno,
+      bibliotecario,
+      dataPrevistaDevolucao: dataPrevistaAtual,
+      renovacoes: 3,
+    })
+
+    await assert.rejects(() => service.renovar(emprestimo.id), LimiteRenovacoesException)
+
+    const inalterado = await Emprestimo.findOrFail(emprestimo.id)
+    assert.equal(inalterado.renovacoes, 3)
+    assert.equal(inalterado.dataPrevistaDevolucao.toISODate(), dataPrevistaAtual.toISODate())
   })
 
   test('registra a devolução e devolve o exemplar ao acervo', async ({ assert }) => {

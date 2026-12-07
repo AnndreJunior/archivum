@@ -10,8 +10,10 @@
   `data_prevista_devolucao = data_retirada + 15 dias úteis` (pula sábados e domingos).
   **Feriados não são considerados** nesta versão.
 - **Renovação**: o aluno precisa comparecer à biblioteca. A renovação incrementa
-  `renovacoes` e avança `data_prevista_devolucao` em +15 dias úteis. O histórico detalhado
-  de renovações **não** é armazenado nesta versão (decisão registrada).
+  `renovacoes` e avança `data_prevista_devolucao` em +15 dias úteis. Cada empréstimo pode
+  ser renovado no máximo **3 vezes**; a tentativa seguinte é recusada com
+  `LimiteRenovacoesException` (`E_LIMITE_RENOVACOES`) e não altera o empréstimo. O
+  histórico detalhado de renovações **não** é armazenado nesta versão (decisão registrada).
 - **Devolução**: preencher `data_devolucao`, `status = 'devolvido'`,
   `bibliotecario_devolucao_id`, e devolver o exemplar para `disponivel`.
 - **Atraso** (derivado, não armazenado): `data_devolucao IS NULL AND

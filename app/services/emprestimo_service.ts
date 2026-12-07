@@ -10,11 +10,17 @@ import EmprestimoNaoAtivoException from '#exceptions/emprestimo_nao_ativo_except
 import EmprestimoVencidoException from '#exceptions/emprestimo_vencido_exception'
 import ExemplarIndisponivelException from '#exceptions/exemplar_indisponivel_exception'
 import LimiteEmprestimosAtivosException from '#exceptions/limite_emprestimos_ativos_exception'
+import LimiteRenovacoesException from '#exceptions/limite_renovacoes_exception'
 
 /**
  * Quantidade máxima de empréstimos ativos simultâneos por aluno.
  */
 const LIMITE_EMPRESTIMOS_ATIVOS = 3
+
+/**
+ * Quantidade máxima de renovações permitidas por empréstimo.
+ */
+const LIMITE_RENOVACOES = 3
 
 /**
  * Prazo de cada empréstimo, em dias úteis.
@@ -121,7 +127,8 @@ export default class EmprestimoService {
    * Renova um empréstimo ativo, avançando o prazo em mais 15 dias úteis.
    *
    * Empréstimos devolvidos não podem ser renovados. Empréstimos vencidos
-   * também não: nesse caso o exemplar precisa ser devolvido primeiro.
+   * também não: nesse caso o exemplar precisa ser devolvido primeiro. Cada
+   * empréstimo pode ser renovado no máximo 3 vezes.
    */
   async renovar(emprestimoId: number): Promise<Emprestimo> {
     return db.transaction(async (trx) => {
@@ -132,6 +139,10 @@ export default class EmprestimoService {
 
       if (emprestimo.status !== 'ativo' || emprestimo.dataDevolucao) {
         throw new EmprestimoNaoAtivoException()
+      }
+
+      if (emprestimo.renovacoes >= LIMITE_RENOVACOES) {
+        throw new LimiteRenovacoesException()
       }
 
       if (this.estaVencido(emprestimo)) {

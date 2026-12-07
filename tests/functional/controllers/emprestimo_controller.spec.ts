@@ -714,6 +714,37 @@ test.group('EmprestimoController | renovação', (group) => {
     assert.equal(emprestimo.dataPrevistaDevolucao.toISODate(), prazoAnterior.toISODate())
   })
 
+  test('não renova empréstimo que já atingiu o limite de 3 renovações', async ({
+    assert,
+    client,
+  }) => {
+    const bibliotecario = await criarBibliotecario()
+    const aluno = await criarAluno()
+    const livro = await criarLivro()
+    const emprestimo = await criarEmprestimo({
+      aluno,
+      exemplar: await criarExemplar(livro),
+      bibliotecario,
+      dataPrevistaDevolucao: HOJE.plus({ days: 5 }),
+      renovacoes: 3,
+    })
+    const prazoAnterior = emprestimo.dataPrevistaDevolucao
+
+    const response = await client
+      .post(`/emprestimos/${emprestimo.id}/renovar`)
+      .withCsrfToken()
+      .redirects(0)
+      .loginAs(bibliotecario)
+
+    response.assertStatus(302)
+    response.assertHeader('location', '/emprestimos')
+    assert.equal(response.flashMessage('erro'), 'Empréstimo já atingiu o limite de 3 renovações')
+
+    await emprestimo.refresh()
+    assert.equal(emprestimo.renovacoes, 3)
+    assert.equal(emprestimo.dataPrevistaDevolucao.toISODate(), prazoAnterior.toISODate())
+  })
+
   test('retorna 404 ao renovar um empréstimo inexistente', async ({ client }) => {
     const bibliotecario = await criarBibliotecario()
 
