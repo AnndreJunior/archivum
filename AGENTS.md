@@ -1,105 +1,85 @@
-# AGENTS.md
+# AGENTS.md — Fluxo de Execução
 
-## Projeto
+> Este documento define **apenas o workflow de trabalho**.
+> As fontes de verdade do projeto ficam centralizadas em:
+>
+> - **Arquitetura, stack, pastas, migrations e comandos:** [`docs/arquitetura.md`](./docs/arquitetura.md)
+> - **Regras de negócio:** [`docs/regras-de-negocio.md`](./docs/regras-de-negocio.md)
+> - **Modelo de dados:** [`docs/modelo-de-dados.md`](./docs/modelo-de-dados.md)
+>
+> Não duplique regras de negócio, especificações de banco ou detalhes de stack neste arquivo.
 
-**Archivum** — sistema de gerenciamento interno de uma biblioteca escolar. Bibliotecários
-cadastram alunos, livros e autores e registram empréstimos. Alunos **não** têm acesso ao
-sistema e **não** fazem reservas. Fluxo real: o aluno leva o livro até a mesa do
-bibliotecário e o empréstimo é registrado ali.
+## 1. Estratégia de testes e implementação
 
-## Stack
+O fluxo depende da camada alterada.
 
-- **AdonisJS v7** — monolito MVC (TypeScript, ESM). Requer **Node.js >= 24** e npm >= 11.
-- Views: templates **Edge** + **Tailwind CSS v4** (via Vite).
-- Banco: **PostgreSQL 16** via Lucid ORM (conexão `pg` em `config/database.ts`); credenciais
-  vêm das variáveis `DB_*`.
-- Projeto totalmente containerizado; serviços essenciais (banco, etc.) via **docker compose**.
+### 1.1 Camada de domínio — TDD obrigatório
 
-## Regras de negócio
-
-- Somente bibliotecários autenticam e operam o sistema. Alunos são apenas registros:
-  sem login, conta ou reserva.
-- Empréstimos são sempre registrados por um bibliotecário no balcão.
-- Um aluno não pode ter **mais de 3 empréstimos simultâneos**.
-- Cada empréstimo dura até **15 dias úteis**.
-- Para prorrogar, o aluno precisa ir à biblioteca **renovar** o empréstimo.
-- Se não renovar nem devolver no prazo, o aluno **não pode fazer novo empréstimo** e fica
-  **bloqueado pela mesma quantidade total de dias de atraso**.
-
-## Modelo de dados (tabelas planejadas)
-
-`bibliotecario`, `aluno`, `livro`, `exemplar`, `autor`, `emprestimo`.
-
-- `livro` é a obra (título) e `exemplar` é a cópia física emprestável; um livro tem vários
-  exemplares, e o empréstimo referencia um **exemplar** (não o livro diretamente).
-
-## Comandos
-
-- Servidor de desenvolvimento: `node ace serve --hmr`
-- Build de produção: `node ace build`
-- Entrypoint: `node ace` (raiz `ace.js`; nunca editar — código pré-boot vai em `bin/console.ts`)
-- Instalar + configurar pacote: `node ace add <pacote>`
-- Migrations: `node ace migration:run` / `node ace migration:rollback`
-- Todos os testes: `node ace test`
-- Uma suíte: `node ace test unit` (suítes: `unit`, `functional`, `browser`)
-- Um arquivo: `node ace test --files="users/index"`
-- Um teste / grupo: `node ace test --tests="<título>"` / `--groups="<grupo>"`
-- Criar teste: `node ace make:test users/list --suite=functional`
-
-## Docker
-
-- Subir tudo (banco + app): `docker compose up -d --build`
-- Só o banco (para rodar a app no host com `npm run dev`): `docker compose up -d db`
-- Logs da app: `docker compose logs -f app`
-- Derrubar: `docker compose down` (use `-v` para apagar também o volume do banco)
-- Testes com banco usam **Testcontainers** e exigem o Docker em execução; eles sobem um
-  Postgres próprio por grupo de teste, independente do `docker compose`.
-- O serviço `app` só sobe após o `db` ficar healthy e roda `node ace migration:run --force`
-  antes de iniciar o servidor.
-- O `Dockerfile` é multi-stage: a imagem final contém apenas deps de produção + `build/`.
-- Portas/credenciais parametrizadas por `DB_*` e `APP_PORT` (defaults no `docker-compose.yml`).
-
-## Fluxo de trabalho (obrigatório)
-
-### TDD
+Aplica-se a **regras de negócio, services e models**.
 
 1. **Escreva/ajuste o teste primeiro** e execute-o.
-2. **Crie o esqueleto do código de produção**: os arquivos e as assinaturas (classe,
-   método, coluna) já devem existir, porém **sem implementação concreta** — cada método
-   lança um erro de "não implementado". Sem o arquivo, o teste falha por "módulo
-   inexistente", o que não valida a asserção.
+2. **Crie o esqueleto do código de produção**: arquivos e assinaturas (classe, método,
+   coluna) já devem existir, mas **sem implementação concreta** — cada método lança erro de
+   "não implementado". Sem o arquivo, o teste falha por módulo inexistente e não valida a
+   asserção.
 3. **Valide a falha**: o erro deve ser apenas o "não implementado" (ou outra pendência do
    próprio esqueleto). Qualquer outra falha (teste mal escrito, asserção errada, problema
    de ambiente) deve ser corrigida no próprio teste antes de seguir.
-4. **Peça revisão dos testes** ao usuário.
-5. Se aprovado, **commite os testes** (`test: ...`).
+4. **Peça revisão humana dos testes** ao usuário.
+5. Somente após aprovação, **commite os testes** (`test: ...`).
 6. **Só então implemente o código de produção.**
-7. Rode a suíte; **nunca altere um teste para o código de produção passar** — se falha, o
+7. Rode a suíte; **nunca altere um teste para o código de produção passar** — se falhar, o
    código de produção está errado.
-8. **Peça revisão do código de produção** antes de commitar (`feat:`/`fix:`/`refactor:`).
+8. **Peça revisão humana do código de produção** antes de commitar
+   (`feat:`/`fix:`/`refactor:`).
 
-### Commits
+### 1.2 Controllers e views — implementação primeiro, teste de integração depois
 
-- Seguem **Conventional Commits** (ex.: `feat:`, `fix:`, `test:`, `refactor:`, `docs:`),
+Aplica-se a **controllers e views** (e demais peças de interface HTTP, como rotas e
+middlewares, seguindo o mesmo princípio).
+
+1. **Implemente primeiro** o código de produção, consultando as regras de negócio e o
+   modelo de dados nos documentos de referência.
+2. **Gere o teste de integração em seguida**, cobrindo o comportamento HTTP/rendereizado
+   relevante (sucesso, erros de validação, autorização, respostas e conteúdo exibido).
+3. Execute os testes. Se falhar, corrija o código de produção — **nunca enfraqueça o teste
+   para passar**.
+4. **Peça revisão humana** antes de qualquer commit.
+5. Após aprovação, faça **commits atômicos e separados**: código de produção
+   (`feat:`/`fix:`/`refactor:`) e testes (`test:`), nunca no mesmo commit.
+
+Views em Edge seguem esse fluxo; quando aplicável, a validação visual final também é feita
+pelo usuário.
+
+## 2. Revisão e commits
+
+- **Nunca faça commit sem revisão humana prévia e explícita.**
+- Ao pedir revisão, aguarde aprovação antes de commitar.
+- Commits seguem **Conventional Commits** (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`),
   com **assunto e corpo em português**; apenas o prefixo do tipo permanece em inglês
   (ex.: `feat: permite renovar empréstimo no balcão`).
-- Um commit por etapa do TDD: primeiro os testes (`test: ...`), depois a implementação
-  (`feat: ...`/`fix: ...`). **Não misture teste e código de produção no mesmo commit.**
-- Commits pequenos e coesos; evite mensagens genéricas como "wip", "ajustes" ou "correções".
-- **Nunca commite sem revisão** (de teste ou de produção).
+- **Commits atômicos e coesos**:
+  - nunca misture testes e código de produção no mesmo commit;
+  - separe funcionalidade, testes e documentação em commits próprios;
+  - evite mensagens genéricas como "wip", "ajustes" ou "correções".
+- Antes de cada commit, verifique o estilo/formatação com `npx prettier --check .`
+  (corrija com `npm run format`) e, quando aplicável, rode `npm run lint` e
+  `npm run typecheck`.
 - Nunca versione segredos, `.env`, `node_modules/` ou artefatos de build.
 
-### Branches e Pull Requests
+## 3. Branches e Pull Requests
 
-- **Nunca trabalhe direto na `main`.** Toda funcionalidade (ou correção) começa em uma
-  **branch nova**, criada a partir da `main` atualizada:
+- **Nunca trabalhe direto na `main`.** Toda entrega começa em uma **branch nova**, criada
+  a partir da `main` atualizada:
   `git switch main && git pull && git switch -c <tipo>/<descricao>`.
 - Nome da branch em kebab-case, com o tipo como prefixo: `feat/emprestimo-renovacao`,
   `fix/bloqueio-por-atraso`, `refactor/...`, `docs/...`.
 - Uma branch = uma entrega. Não misture funcionalidades nem refatorações não relacionadas
   na mesma branch/PR.
 - Antes de abrir a PR, garanta a suíte verde (`node ace test`) e, quando aplicável,
-  `npm run lint` e `npm run typecheck`. Não abra PR com testes falhando.
+  `npm run lint`, `npm run typecheck` e estilo/formatação validados com
+  `npx prettier --check .` (corrija com `npm run format`). Não abra PR com testes falhando
+  ou verificações pendentes.
 - Ao concluir (testes verdes e revisão aprovada), faça push da branch e abra a **Pull
   Request com o GitHub CLI** (`gh pr create --base main`), não pelo navegador. Confirme a
   autenticação antes com `gh auth status`.
@@ -110,31 +90,17 @@ bibliotecário e o empréstimo é registrado ali.
   - testes adicionados/alterados e comandos executados com o resultado;
   - passos manuais para validar (ex.: `docker compose up -d --build`);
   - `Closes #<issue>` quando houver issue correspondente.
-- Para descrições longas, escreva o corpo em um arquivo e use `gh pr create --body-file <arquivo>`.
+- Para descrições longas, escreva o corpo em um arquivo e use
+  `gh pr create --body-file <arquivo>`.
 - Ajustes pedidos na revisão vão em **novos commits na mesma branch** (o push atualiza a
   PR automaticamente); não abra outra PR para o mesmo assunto.
 - Só faça merge, feche a PR e apague a branch (`git push origin --delete <branch>`) com
   autorização do usuário.
 
-### Views (Edge)
+## 4. Onde consultar cada informação
 
-Views em `resources/views/**` são exceção ao TDD: **crie-as diretamente, sem testes** — a
-validação é visual, feita pelo usuário. Todo o restante (controllers, services, models,
-validators, middlewares, etc.) continua obrigado ao fluxo de TDD acima.
-
-## Notas não óbvias
-
-- Testes usam **Japa**, não Jest/Vitest. `tests/bootstrap.ts` configura plugins e suítes.
-- Testes funcionais sobem um servidor HTTP real; a config de teste fica em `.env.test`.
-- Testes que precisam de banco chamam `useDatabase(group)` (de `#tests/helpers/database`)
-  dentro do `test.group`. O helper sobe um container Postgres exclusivo do grupo, roda as
-  migrations uma vez e trunca as tabelas a cada teste; o container é derrubado no fim do
-  grupo.
-- Testes que precisam verificar e-mails chamam `useMail(group)` (de `#tests/helpers/mail`).
-  Diferente do banco, existe **um único** container smtp4dev compartilhado por toda a suíte
-  (derrubado no teardown global); a caixa é limpa a cada teste e as mensagens são
-  inspecionadas pela API web do smtp4dev (`getMessages`).
-- Views são **Edge**, não React/Vue/Inertia (mesmo que o AdonisJS v7 ofereça esses kits).
-- Páginas usam o layout `resources/views/components/layouts/app.edge` (`@layouts.app()`),
-  que injeta o CSS via `@vite(['resources/css/app.css'])`. O Tailwind v4 é compilado pelo
-  plugin `@tailwindcss/vite` (configurado em `vite.config.ts`).
+| Assunto                                      | Documento                                                  |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| Stack, camadas, pastas, migrations, comandos | [`docs/arquitetura.md`](./docs/arquitetura.md)             |
+| Regras de negócio                            | [`docs/regras-de-negocio.md`](./docs/regras-de-negocio.md) |
+| Tabelas, colunas, relações e enums do banco  | [`docs/modelo-de-dados.md`](./docs/modelo-de-dados.md)     |
