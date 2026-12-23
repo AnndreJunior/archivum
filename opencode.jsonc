@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Abre novas sessões no modo de planejamento.
+  "default_agent": "plan",
+  // Modelo padrão para implementação.
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "agents": {
+    // Planejamento com Big Pickle.
+    "plan": {
+      "model": "opencode/big-pickle",
+    },
+    // Implementação com DeepSeek V4.1 Flash Free.
+    "build": {
+      "model": "opencode/deepseek-v4.1-flash-free",
+    },
+  },
+}
