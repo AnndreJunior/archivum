@@ -7,13 +7,17 @@
       </p>
     </div>
 
-    <a
-      href="{{ route('emprestimos.create') }}"
-      class="inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand/90"
-    >
-      @svg('lucide:hand-coins', { class: 'h-4 w-4' })
-      Novo empréstimo
-    </a>
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      @!emprestimos.relatorios({ anoAtual, abrirRelatorios })
+
+      <a
+        href="{{ route('emprestimos.create') }}"
+        class="inline-flex items-center justify-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand/90"
+      >
+        @svg('lucide:hand-coins', { class: 'h-4 w-4' })
+        Novo empréstimo
+      </a>
+    </div>
   </div>
 
   @flashMessage('sucesso')

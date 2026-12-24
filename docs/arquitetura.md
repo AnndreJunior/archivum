@@ -37,6 +37,8 @@ autores e exemplares, e registram empréstimos no balcão. Alunos não acessam o
 - **Infraestrutura**: projeto containerizado com **Docker / Docker Compose**; `Dockerfile`
   multi-stage cuja imagem final contém apenas dependências de produção + `build/`.
 - **Datas**: **Luxon**.
+- **Relatórios em PDF**: **PDFKit** (`pdfkit`), gerando o documento como stream Node
+  enviado diretamente na resposta HTTP (`response.stream`).
 
 ## 3. Camadas e responsabilidades
 
@@ -85,9 +87,10 @@ autores e exemplares, e registram empréstimos no balcão. Alunos não acessam o
 │   ├── models/                 # aluno, autor, bibliotecario, emprestimo, exemplar,
 │   │                           # livro, recuperacao_senha
 │   ├── services/               # admin_bibliotecario, auth, emprestimo,
-│   │                           # recuperacao_senha, senha_inicial
+│   │                           # recuperacao_senha, relatorio_emprestimos,
+│   │                           # senha_inicial
 │   └── validators/             # aluno, autor, bibliotecario, emprestimo, exemplar,
-│                               # livro, mensagens
+│                               # livro, mensagens, relatorio
 ├── config/
 │   ├── app.ts
 │   ├── auth.ts

@@ -1,0 +1,195 @@
+{{--
+  Botão e modal de geração de relatórios PDF de empréstimos.
+
+  Props:
+  anoAtual         - Ano usado como valor inicial do intervalo (padrão do relatório).
+  abrirRelatorios  - Abre o modal já na renderização (ex.: após erro de validação).
+--}}
+@let(anoAtual = $props.get('anoAtual'))
+@let(abrirInicial = $props.get('abrirRelatorios') ?? false)
+@let(tipoInicial = old('tipo', 'livros'))
+@let(anoInicioInicial = old('anoInicio', anoAtual))
+@let(anoFimInicial = old('anoFim', anoAtual))
+
+<div
+  x-data="modalRelatorios({
+    tipoInicial: {{ JSON.stringify(tipoInicial) }},
+    abertoInicial: {{ JSON.stringify(abrirInicial) }}
+    })"
+>
+  <button
+    type="button"
+    @click="abrir()"
+    class="inline-flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 sm:w-auto"
+  >
+    @svg('lucide:file-down', { class: 'h-4 w-4' })
+    Relatórios PDF
+  </button>
+
+  <div
+    x-show="aberto"
+    x-cloak
+    class="fixed inset-0 z-50 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal-relatorios"
+    @keydown.escape.window="fechar()"
+  >
+    <div class="fixed inset-0 bg-gray-900/50" @click="fechar()"></div>
+
+    <div class="relative mx-auto mt-16 w-full max-w-lg px-4">
+      <div class="rounded-xl border border-gray-200 bg-white shadow-xl">
+        <div class="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+          <h2 id="titulo-modal-relatorios" class="text-lg font-semibold text-gray-900">
+            Gerar relatório PDF
+          </h2>
+
+          <button
+            type="button"
+            @click="fechar()"
+            class="cursor-pointer rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+            aria-label="Fechar"
+          >
+            @svg('lucide:x', { class: 'h-5 w-5' })
+          </button>
+        </div>
+
+        <form
+          method="get"
+          action="{{ route('emprestimos.relatorio') }}"
+          class="space-y-5 px-6 py-5"
+        >
+          <fieldset>
+            <legend class="text-sm font-medium text-gray-900">Tipo de relatório</legend>
+
+            <div class="mt-3 space-y-2">
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-md border border-gray-200 p-3 text-sm hover:bg-gray-50"
+              >
+                <input
+                  type="radio"
+                  name="tipo"
+                  value="livros"
+                  x-model="tipo"
+                  {{{ tipoInicial === 'livros' ? 'checked' : '' }}}
+                  class="mt-0.5 h-4 w-4 border-gray-300 text-brand focus:ring-brand/30"
+                />
+                <span>
+                  <span class="block font-medium text-gray-900">Livros mais emprestados</span>
+                  <span class="block text-xs text-gray-500">
+                    Os 10 livros com mais empréstimos no período.
+                  </span>
+                </span>
+              </label>
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-md border border-gray-200 p-3 text-sm hover:bg-gray-50"
+              >
+                <input
+                  type="radio"
+                  name="tipo"
+                  value="salas"
+                  x-model="tipo"
+                  {{{ tipoInicial === 'salas' ? 'checked' : '' }}}
+                  class="mt-0.5 h-4 w-4 border-gray-300 text-brand focus:ring-brand/30"
+                />
+                <span>
+                  <span class="block font-medium text-gray-900">
+                    Salas que fizeram mais empréstimos
+                  </span>
+                  <span class="block text-xs text-gray-500">
+                    As 10 salas com mais empréstimos no período.
+                  </span>
+                </span>
+              </label>
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-md border border-gray-200 p-3 text-sm hover:bg-gray-50"
+              >
+                <input
+                  type="radio"
+                  name="tipo"
+                  value="alunos"
+                  x-model="tipo"
+                  {{{ tipoInicial === 'alunos' ? 'checked' : '' }}}
+                  class="mt-0.5 h-4 w-4 border-gray-300 text-brand focus:ring-brand/30"
+                />
+                <span>
+                  <span class="block font-medium text-gray-900">
+                    Alunos que mais fizeram empréstimos
+                  </span>
+                  <span class="block text-xs text-gray-500">
+                    Os 10 alunos com mais empréstimos, com sala e turma. Apenas empréstimos devolvidos entram no ranking.
+                  </span>
+                </span>
+              </label>
+            </div>
+            @inputError('tipo')
+              @each(message in $messages)
+                <p class="mt-1 text-sm text-red-600">{{ message }}</p>
+              @end
+            @end
+          </fieldset>
+
+          <fieldset>
+            <legend class="text-sm font-medium text-gray-900">Período</legend>
+            <p class="mt-1 text-xs text-gray-500">
+              Ano da data de retirada exibida no empréstimo. Por padrão, o ano atual.
+            </p>
+
+            <div class="mt-3 grid grid-cols-2 gap-4">
+              <div>
+                <label for="anoInicio" class="block text-sm font-medium text-gray-700">De</label>
+                <input
+                  type="number"
+                  id="anoInicio"
+                  name="anoInicio"
+                  value="{{ anoInicioInicial }}"
+                  class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                />
+                @inputError('anoInicio')
+                  @each(message in $messages)
+                    <p class="mt-1 text-sm text-red-600">{{ message }}</p>
+                  @end
+                @end
+              </div>
+
+              <div>
+                <label for="anoFim" class="block text-sm font-medium text-gray-700">Até</label>
+                <input
+                  type="number"
+                  id="anoFim"
+                  name="anoFim"
+                  value="{{ anoFimInicial }}"
+                  class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                />
+                @inputError('anoFim')
+                  @each(message in $messages)
+                    <p class="mt-1 text-sm text-red-600">{{ message }}</p>
+                  @end
+                @end
+              </div>
+            </div>
+          </fieldset>
+
+          <div
+            class="flex flex-col-reverse gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-end"
+          >
+            <button
+              type="button"
+              @click="fechar()"
+              class="inline-flex items-center justify-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="inline-flex items-center justify-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand/90"
+            >
+              @svg('lucide:file-down', { class: 'h-4 w-4' })
+              Gerar PDF
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

@@ -163,6 +163,9 @@ router
 router
   .group(() => {
     router.get('/emprestimos', [EmprestimoController, 'index']).as('emprestimos.index')
+    router
+      .get('/emprestimos/relatorio', [EmprestimoController, 'relatorio'])
+      .as('emprestimos.relatorio')
     router.get('/emprestimos/criar', [EmprestimoController, 'create']).as('emprestimos.create')
     router.post('/emprestimos', [EmprestimoController, 'store']).as('emprestimos.store')
     router

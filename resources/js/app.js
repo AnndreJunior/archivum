@@ -1,9 +1,11 @@
 import Alpine from 'alpinejs'
+import { modalRelatorios } from './modal-relatorios.js'
 import { seletorAutores } from './seletor-autores.js'
 import { seletorAlunos } from './seletor-alunos.js'
 import { seletorExemplares } from './seletor-exemplares.js'
 import { seletorLivros } from './seletor-livros.js'
 
+Alpine.data('modalRelatorios', modalRelatorios)
 Alpine.data('seletorAutores', seletorAutores)
 Alpine.data('seletorAlunos', seletorAlunos)
 Alpine.data('seletorExemplares', seletorExemplares)

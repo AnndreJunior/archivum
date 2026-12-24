@@ -1,11 +1,16 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { Exception } from '@adonisjs/core/exceptions'
+import { ValidationError } from '@vinejs/vine'
 import { DateTime } from 'luxon'
 import Aluno from '#models/aluno'
 import Emprestimo from '#models/emprestimo'
 import Exemplar from '#models/exemplar'
 import EmprestimoService from '#services/emprestimo_service'
+import RelatorioEmprestimosService, {
+  type TipoRelatorio,
+} from '#services/relatorio_emprestimos_service'
 import { criarEmprestimoValidator } from '#validators/emprestimo'
+import { relatorioValidator } from '#validators/relatorio'
 
 /**
  * Quantidade de empréstimos exibida por página na listagem.
@@ -52,12 +57,13 @@ const CODIGOS_DE_NEGOCIO = new Set<string>([
  */
 export default class EmprestimoController {
   private readonly service = new EmprestimoService()
+  private readonly relatorioService = new RelatorioEmprestimosService()
 
   /**
    * Lista os empréstimos com busca por aluno/exemplar/livro e filtro por
    * situação, incluindo os vencidos (derivados das datas).
    */
-  async index({ request, view }: HttpContext) {
+  async index({ request, session, view }: HttpContext) {
     const busca = request.input('busca', '')
     const statusInformado = request.input('status', '')
     const status = FILTROS_STATUS.includes(statusInformado) ? statusInformado : ''
@@ -114,7 +120,56 @@ export default class EmprestimoController {
       busca,
       status,
       hojeIso: hoje.toISODate(),
+      anoAtual: hoje.year,
+      abrirRelatorios: session.flashMessages.has('inputErrorsBag'),
     })
+  }
+
+  /**
+   * Gera e envia o PDF de um relatório de empréstimos como stream.
+   *
+   * O período usa a data de retirada exibida na listagem e, quando omitido,
+   * assume o ano atual. Parâmetros inválidos voltam para a listagem com os
+   * erros de validação associados aos campos do modal.
+   */
+  async relatorio({ request, response, session }: HttpContext) {
+    const anoAtual = DateTime.now().year
+    const query = request.qs()
+    const anoInicio =
+      query.anoInicio === undefined || query.anoInicio === '' ? anoAtual : query.anoInicio
+    const anoFim = query.anoFim === undefined || query.anoFim === '' ? anoAtual : query.anoFim
+
+    let dados: { tipo: TipoRelatorio; anoInicio: number; anoFim: number }
+
+    try {
+      dados = await request.validateUsing(relatorioValidator, {
+        data: {
+          tipo: query.tipo ?? 'livros',
+          anoInicio,
+          anoFim,
+        },
+      })
+    } catch (error) {
+      if (!(error instanceof ValidationError)) {
+        throw error
+      }
+
+      session.flashValidationErrors(error)
+      return response.redirect().withQs(false).toRoute('emprestimos.index')
+    }
+
+    const stream = await this.relatorioService.gerarPdfStream(dados.tipo, {
+      anoInicio: dados.anoInicio,
+      anoFim: dados.anoFim,
+    })
+
+    response.header('Content-Type', 'application/pdf')
+    response.header(
+      'Content-Disposition',
+      `attachment; filename="relatorio-${dados.tipo}-${dados.anoInicio}-${dados.anoFim}.pdf"`
+    )
+
+    return response.stream(stream)
   }
 
   /**
