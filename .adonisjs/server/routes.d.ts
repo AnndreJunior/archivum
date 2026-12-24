@@ -38,6 +38,7 @@ export type ScannedRoutes = {
     'exemplares.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'exemplares.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'emprestimos.index': { paramsTuple?: []; params?: {} }
+    'emprestimos.relatorio': { paramsTuple?: []; params?: {} }
     'emprestimos.create': { paramsTuple?: []; params?: {} }
     'emprestimos.store': { paramsTuple?: []; params?: {} }
     'emprestimos.renovar': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -62,6 +63,7 @@ export type ScannedRoutes = {
     'exemplares.create': { paramsTuple?: []; params?: {} }
     'exemplares.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'emprestimos.index': { paramsTuple?: []; params?: {} }
+    'emprestimos.relatorio': { paramsTuple?: []; params?: {} }
     'emprestimos.create': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
@@ -83,6 +85,7 @@ export type ScannedRoutes = {
     'exemplares.create': { paramsTuple?: []; params?: {} }
     'exemplares.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'emprestimos.index': { paramsTuple?: []; params?: {} }
+    'emprestimos.relatorio': { paramsTuple?: []; params?: {} }
     'emprestimos.create': { paramsTuple?: []; params?: {} }
   }
   POST: {

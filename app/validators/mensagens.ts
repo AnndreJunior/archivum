@@ -17,6 +17,7 @@ const mensagens = {
   'sameAs': '{{ field }} deve ser igual ao campo {{ otherField }}.',
   'enum': 'Selecione uma opção válida para {{ field }}.',
   'number': '{{ field }} deve ser um número.',
+  'withoutDecimals': '{{ field }} deve ser um número inteiro.',
   'min': '{{ field }} deve ser no mínimo {{ min }}.',
   'max': '{{ field }} deve ser no máximo {{ max }}.',
   'array': '{{ field }} deve ser uma lista.',
@@ -78,6 +79,9 @@ const campos = {
   senha: 'Senha',
   senhaConfirmation: 'Confirmação de senha',
   token: 'Token',
+  tipo: 'Relatório',
+  anoInicio: 'Ano inicial',
+  anoFim: 'Ano final',
 }
 
 export const mensagensProvider = new SimpleMessagesProvider(mensagens, campos)
