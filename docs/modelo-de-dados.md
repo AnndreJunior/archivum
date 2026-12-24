@@ -198,4 +198,4 @@ Regras complementares:
 ## 7. Fora de escopo (nesta versão)
 
 Login/conta/reserva de aluno, controle de feriados, histórico de renovações, multas,
-relatórios, tabela de `role` com múltiplos papéis.
+tabela de `role` com múltiplos papéis.
