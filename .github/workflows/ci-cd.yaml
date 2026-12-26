@@ -87,7 +87,6 @@ jobs:
     # valores de preenchimento para a validação de env do AdonisJS durante o CLI;
     # nenhuma delas é usada pelas migrations.
     env:
-      NODE_ENV: production
       PORT: 3333
       HOST: localhost
       LOG_LEVEL: info
@@ -103,6 +102,7 @@ jobs:
       DB_USER: ${{ secrets.DB_USER }}
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
       DB_DATABASE: ${{ secrets.DB_DATABASE }}
+      DB_USE_SSL: ${{ secrets.DB_USE_SSL }}
       MAIL_MAILER: smtp
       MAIL_FROM_NAME: Archivum
       MAIL_FROM_ADDRESS: noreply@archivum.local
@@ -123,8 +123,12 @@ jobs:
         run: npm ci
 
       - name: Aplicar somente migrations pendentes
+        env:
+          NODE_ENV: production
         run: |
-          if node ace migration:status | grep -q "pending"; then
+          set -euo pipefail
+          status="$(node ace migration:status)"
+          if grep -q "pending" <<< "$status"; then
             echo "Migrations pendentes encontradas. Aplicando..."
             node ace migration:run --force
           else
